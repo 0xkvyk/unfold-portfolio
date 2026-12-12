@@ -21,7 +21,7 @@ const COLORS = {
   edge: '#EFE8D8',
 }
 
-function coast(x: number) {
+export function coast(x: number) {
   return -2.5 + 1.1 * Math.sin(x * 0.17) + 0.45 * Math.sin(x * 0.43)
 }
 
@@ -34,7 +34,7 @@ function ridge(x: number) {
   return 13 + 4.5 * Math.sin(x * 0.22 + 1) + 3 * Math.sin(x * 0.57)
 }
 
-function heightAt(x: number, z: number) {
+export function heightAt(x: number, z: number) {
   const d = coast(x) - z
 
   if (d <= 0) return Math.max(LAKE_FLOOR, d * 0.35)
