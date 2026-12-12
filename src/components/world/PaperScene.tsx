@@ -7,6 +7,7 @@ import VillageHouses from './hallstatt/VillageHouses'
 import Church from './hallstatt/Church'
 import Harbour from './hallstatt/Harbour'
 import Trees from './hallstatt/Trees'
+import Mist from './hallstatt/Mist'
 
 export default function PaperScene() {
   return (
@@ -38,6 +39,7 @@ export default function PaperScene() {
       <Church />
       <Harbour />
       <Trees />
+      <Mist />
 
       <OrbitControls
         makeDefault
