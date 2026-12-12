@@ -11,11 +11,12 @@ export type SceneOptions = {
   village: boolean
   antialias: boolean
   scale: number
+  adaptive: boolean
   material: MaterialKind
 }
 
 export const DEFAULT_OPTIONS: SceneOptions = {
-  shadows: true,
+  shadows: false,
   basicShadows: false,
   freezeShadows: true,
   shadowMapSize: 2048,
@@ -25,7 +26,8 @@ export const DEFAULT_OPTIONS: SceneOptions = {
   village: true,
   antialias: true,
   scale: 1,
-  material: 'standard',
+  adaptive: true,
+  material: 'lambert',
 }
 
 export function parseOptions(query: string): SceneOptions {
@@ -33,9 +35,10 @@ export function parseOptions(query: string): SceneOptions {
   const scale = Number(params.get('scale'))
   const map = Number(params.get('shadowmap'))
   const material = params.get('material')
+  const fixedScale = scale >= 0.25 && scale <= 1.5
 
   return {
-    shadows: !params.has('noshadow'),
+    shadows: params.has('shadows'),
     basicShadows: params.has('basic'),
     freezeShadows: !params.has('nofreeze'),
     shadowMapSize: map >= 256 && map <= 4096 ? map : 2048,
@@ -44,8 +47,9 @@ export function parseOptions(query: string): SceneOptions {
     mist: !params.has('nomist'),
     village: !params.has('novillage'),
     antialias: !params.has('noaa'),
-    scale: scale >= 0.25 && scale <= 1.5 ? scale : 1,
-    material: material === 'lambert' || material === 'basic' ? material : 'standard',
+    scale: fixedScale ? scale : 1,
+    adaptive: !params.has('noadaptive') && !fixedScale,
+    material: material === 'standard' || material === 'basic' ? material : 'lambert',
   }
 }
 
@@ -53,27 +57,16 @@ export function wantsBenchmark(query: string) {
   return new URLSearchParams(query.toLowerCase()).has('bench')
 }
 
-const LIGHTER: SceneOptions = {
-  ...DEFAULT_OPTIONS,
-  material: 'lambert',
-  shadowMapSize: 1024,
-  treesReceive: false,
-}
+const STEADY: SceneOptions = { ...DEFAULT_OPTIONS, adaptive: false }
+const OLD_LOOK: SceneOptions = { ...STEADY, material: 'standard', shadows: true }
 
 export const BENCH_CONFIGS: { label: string; options: SceneOptions }[] = [
-  { label: 'Everything on', options: DEFAULT_OPTIONS },
-  { label: 'Shadow map 1024', options: { ...DEFAULT_OPTIONS, shadowMapSize: 1024 } },
-  { label: 'Trees do not receive shadows', options: { ...DEFAULT_OPTIONS, treesReceive: false } },
-  { label: 'Lambert material', options: { ...DEFAULT_OPTIONS, material: 'lambert' } },
-  { label: 'Lambert, no shadows', options: { ...DEFAULT_OPTIONS, material: 'lambert', shadows: false } },
-  { label: 'Unlit, no shadows', options: { ...DEFAULT_OPTIONS, material: 'basic', shadows: false } },
-  {
-    label: 'Terrain only, unlit',
-    options: { ...DEFAULT_OPTIONS, material: 'basic', shadows: false, trees: false, mist: false, village: false },
-  },
-  { label: 'Render scale 0.75', options: { ...DEFAULT_OPTIONS, scale: 0.75 } },
-  { label: 'Lambert, 1024, trees no shadow', options: LIGHTER },
-  { label: 'Same, render scale 0.75', options: { ...LIGHTER, scale: 0.75 } },
+  { label: 'New default', options: STEADY },
+  { label: 'Old look (shadows, standard)', options: OLD_LOOK },
+  { label: 'New default, again', options: STEADY },
+  { label: 'New default, scale 0.75', options: { ...STEADY, scale: 0.75 } },
+  { label: 'New default, scale 0.5', options: { ...STEADY, scale: 0.5 } },
+  { label: 'Old look, again', options: OLD_LOOK },
 ]
 
 export type Measurement = {

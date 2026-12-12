@@ -28,7 +28,8 @@ export default function FpsMeter() {
         const fps = (frames * 1000) / elapsed
         el.textContent =
           `${fps.toFixed(0)} FPS | avg ${(elapsed / frames).toFixed(1)} ms | ` +
-          `worst ${worst.toFixed(0)} ms | pixel ratio ${window.devicePixelRatio}`
+          `worst ${worst.toFixed(0)} ms | scale ${document.body.dataset.renderScale ?? window.devicePixelRatio} | ` +
+          `${window.innerWidth}x${window.innerHeight}`
         frames = 0
         worst = 0
         windowStart = now

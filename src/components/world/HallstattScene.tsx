@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import type { SceneOptions } from './sceneOptions'
@@ -12,6 +12,9 @@ import Harbour from './hallstatt/Harbour'
 import Trees from './hallstatt/Trees'
 import Mist from './hallstatt/Mist'
 import FreezeShadows from './FreezeShadows'
+import AdaptiveResolution from './AdaptiveResolution'
+
+const AUTO_DPR: [number, number] = [1, 1.5]
 
 export function SceneContents({
   options,
@@ -65,16 +68,19 @@ export default function HallstattScene({
   options: SceneOptions
   children?: ReactNode
 }) {
+  const [adaptiveDpr, setAdaptiveDpr] = useState<number | null>(null)
   const shadowType = options.shadows ? (options.basicShadows ? 'basic' : 'percentage') : false
+  const dpr = options.scale !== 1 ? options.scale : (adaptiveDpr ?? AUTO_DPR)
 
   return (
     <Canvas
       shadows={shadowType}
-      dpr={options.scale === 1 ? [1, 1.5] : options.scale}
+      dpr={dpr}
       camera={{ position: [46, 32, 58], fov: 35, near: 0.1, far: 250 }}
       gl={{ antialias: options.antialias, powerPreference: 'high-performance' }}
     >
       <SceneContents options={options}>{children}</SceneContents>
+      {options.adaptive && <AdaptiveResolution onChange={setAdaptiveDpr} />}
 
       <OrbitControls
         makeDefault
