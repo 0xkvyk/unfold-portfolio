@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { MeshBuilder } from './meshBuilder'
 
 const X_MIN = -24
 const X_MAX = 24
@@ -10,6 +11,10 @@ const Z_MAX = 22
 const WATER_TOP = 0.02
 const LAKE_FLOOR = -0.5
 const BASE_BOTTOM = -0.9
+const COLUMNS = 80
+const ROWS = 76
+const LAYER = 0.6
+const LINE = 0.05
 
 const COLORS = {
   lake: '#79B9BA',
@@ -19,6 +24,8 @@ const COLORS = {
   rock: '#84949B',
   snow: '#F4F5F0',
   edge: '#EFE8D8',
+  edgeAlt: '#E7DECB',
+  edgeLine: '#CDC2AA',
 }
 
 export function coast(x: number) {
@@ -58,8 +65,8 @@ function hash(n: number) {
 }
 
 function buildTerrain() {
-  const columns = 80
-  const rows = 76
+  const columns = COLUMNS
+  const rows = ROWS
   const vertices: number[] = []
   const indices: number[] = []
 
@@ -115,40 +122,81 @@ function buildTerrain() {
   return geometry
 }
 
-function buildSkirt() {
-  const n = 80
-  const edges: [number, number][][] = [[], [], [], []]
+function addStrip(
+  b: MeshBuilder,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  h0: number,
+  h1: number,
+  lo: number,
+  hi: number,
+  color: THREE.Color
+) {
+  const cuts = [0, 1]
+  for (const level of [lo, hi]) {
+    if ((h0 - level) * (h1 - level) < 0) cuts.push((level - h0) / (h1 - h0))
+  }
+  cuts.sort((p, q) => p - q)
 
-  for (let i = 0; i <= n; i++) {
-    const x = X_MIN + ((X_MAX - X_MIN) * i) / n
-    const z = Z_MIN + ((Z_MAX - Z_MIN) * i) / n
-    edges[0].push([x, Z_MAX])
-    edges[1].push([x, Z_MIN])
-    edges[2].push([X_MIN, z])
-    edges[3].push([X_MAX, z])
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const ta = cuts[i]
+    const tb = cuts[i + 1]
+    const topA = Math.min(hi, Math.max(lo, h0 + (h1 - h0) * ta))
+    const topB = Math.min(hi, Math.max(lo, h0 + (h1 - h0) * tb))
+    if (topA <= lo + 1e-6 && topB <= lo + 1e-6) continue
+
+    const xa = x0 + (x1 - x0) * ta
+    const za = z0 + (z1 - z0) * ta
+    const xb = x0 + (x1 - x0) * tb
+    const zb = z0 + (z1 - z0) * tb
+
+    b.quad([xa, lo, za], [xb, lo, zb], [xb, topB, zb], [xa, topA, za], color)
+  }
+}
+
+function buildSkirt() {
+  const b = new MeshBuilder()
+  const paper = [new THREE.Color(COLORS.edge), new THREE.Color(COLORS.edgeAlt)]
+  const line = new THREE.Color(COLORS.edgeLine)
+
+  const edges: { from: [number, number]; to: [number, number]; steps: number }[] = [
+    { from: [X_MIN, Z_MAX], to: [X_MAX, Z_MAX], steps: COLUMNS },
+    { from: [X_MIN, Z_MIN], to: [X_MAX, Z_MIN], steps: COLUMNS },
+    { from: [X_MIN, Z_MIN], to: [X_MIN, Z_MAX], steps: ROWS },
+    { from: [X_MAX, Z_MIN], to: [X_MAX, Z_MAX], steps: ROWS },
+  ]
+
+  for (const edge of edges) {
+    const points: { x: number; z: number; h: number }[] = []
+
+    for (let i = 0; i <= edge.steps; i++) {
+      const t = i / edge.steps
+      const x = edge.from[0] + (edge.to[0] - edge.from[0]) * t
+      const z = edge.from[1] + (edge.to[1] - edge.from[1]) * t
+      points.push({ x, z, h: heightAt(x, z) })
+    }
+
+    const top = Math.max(...points.map((p) => p.h))
+
+    for (let k = 0; BASE_BOTTOM + k * LAYER < top; k++) {
+      const lo = BASE_BOTTOM + k * LAYER
+      const hi = lo + LAYER
+      const tone = paper[k % 2].clone().multiplyScalar(0.985 + 0.03 * hash(k * 3.1))
+
+      for (let i = 0; i < points.length - 1; i++) {
+        const p = points[i]
+        const q = points[i + 1]
+        if (Math.max(p.h, q.h) <= lo) continue
+
+        addStrip(b, p.x, p.z, q.x, q.z, p.h, q.h, lo, lo + LINE, line)
+        addStrip(b, p.x, p.z, q.x, q.z, p.h, q.h, lo + LINE, hi, tone)
+      }
+    }
   }
 
-  const vertices: number[] = []
-  const indices: number[] = []
-
-  edges.forEach((points) => {
-    const start = vertices.length / 3
-    points.forEach(([x, z]) => {
-      vertices.push(x, heightAt(x, z), z)
-      vertices.push(x, BASE_BOTTOM, z)
-    })
-    for (let k = 0; k < points.length - 1; k++) {
-      const a = start + k * 2
-      indices.push(a, a + 1, a + 2)
-      indices.push(a + 1, a + 3, a + 2)
-    }
-  })
-
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
+  return b.build()
 }
 
 export default function HallstattLandscape() {
@@ -162,7 +210,7 @@ export default function HallstattLandscape() {
       </mesh>
 
       <mesh geometry={skirt} receiveShadow>
-        <meshStandardMaterial color={COLORS.edge} roughness={1} side={THREE.DoubleSide} />
+        <meshStandardMaterial vertexColors roughness={1} metalness={0} side={THREE.DoubleSide} />
       </mesh>
 
       <mesh position={[0, -0.25, 0]} receiveShadow>
