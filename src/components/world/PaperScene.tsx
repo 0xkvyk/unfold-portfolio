@@ -4,6 +4,8 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import HallstattLandscape from './hallstatt/HallstattLandscape'
 import VillageHouses from './hallstatt/VillageHouses'
+import Church from './hallstatt/Church'
+import Harbour from './hallstatt/Harbour'
 
 export default function PaperScene() {
   return (
@@ -32,6 +34,8 @@ export default function PaperScene() {
 
       <HallstattLandscape />
       <VillageHouses />
+      <Church />
+      <Harbour />
 
       <OrbitControls
         makeDefault
