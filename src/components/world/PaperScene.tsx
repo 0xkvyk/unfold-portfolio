@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo, useSyncExternalStore } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import HallstattLandscape from './hallstatt/HallstattLandscape'
@@ -9,13 +10,37 @@ import Harbour from './hallstatt/Harbour'
 import Trees from './hallstatt/Trees'
 import Mist from './hallstatt/Mist'
 
+function subscribe() {
+  return () => {}
+}
+
+function readQuery() {
+  return window.location.search
+}
+
+function readQueryOnServer() {
+  return ''
+}
+
 export default function PaperScene() {
+  const query = useSyncExternalStore(subscribe, readQuery, readQueryOnServer)
+
+  const options = useMemo(() => {
+    const params = new URLSearchParams(query)
+    return {
+      shadows: !params.has('noshadow'),
+      trees: !params.has('notrees'),
+      mist: !params.has('nomist'),
+    }
+  }, [query])
+
   return (
     <Canvas
-      shadows
+      key={query}
+      shadows={options.shadows}
       dpr={[1, 1.5]}
       camera={{ position: [46, 32, 58], fov: 35, near: 0.1, far: 250 }}
-      gl={{ antialias: true }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
     >
       <color attach="background" args={['#F2EFE5']} />
 
@@ -25,7 +50,7 @@ export default function PaperScene() {
         position={[-22, 42, 26]}
         intensity={2}
         color="#FFF1D6"
-        castShadow
+        castShadow={options.shadows}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-45}
         shadow-camera-right={45}
@@ -38,8 +63,8 @@ export default function PaperScene() {
       <VillageHouses />
       <Church />
       <Harbour />
-      <Trees />
-      <Mist />
+      {options.trees && <Trees />}
+      {options.mist && <Mist />}
 
       <OrbitControls
         makeDefault
