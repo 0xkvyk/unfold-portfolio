@@ -7,13 +7,16 @@ import type { SceneOptions } from './sceneOptions'
 import { MaterialContext } from './PaperMaterial'
 import HallstattLandscape from './hallstatt/HallstattLandscape'
 import VillageHouses from './hallstatt/VillageHouses'
+import TallBuilding from './hallstatt/TallBuilding'
 import Church from './hallstatt/Church'
 import Harbour from './hallstatt/Harbour'
 import Trees from './hallstatt/Trees'
 import Mist from './hallstatt/Mist'
 import FreezeShadows from './FreezeShadows'
 import AdaptiveResolution from './AdaptiveResolution'
-import FlightMode from './flight/FlightMode'
+import LaunchMode from './flight/LaunchMode'
+import Launchpad from './flight/Launchpad'
+import Decks from './flight/Decks'
 
 const AUTO_DPR: [number, number] = [1, 1.5]
 
@@ -50,12 +53,19 @@ export function SceneContents({
       {options.village && (
         <>
           <VillageHouses />
+          <TallBuilding />
           <Church />
           <Harbour />
         </>
       )}
       {options.trees && <Trees receive={options.treesReceive} />}
       {options.mist && <Mist />}
+      {options.fly && (
+        <>
+          <Launchpad />
+          <Decks />
+        </>
+      )}
 
       {children}
     </MaterialContext.Provider>
@@ -84,7 +94,7 @@ export default function HallstattScene({
       {options.adaptive && <AdaptiveResolution onChange={setAdaptiveDpr} />}
 
       {options.fly ? (
-        <FlightMode />
+        <LaunchMode />
       ) : (
         <OrbitControls
           makeDefault

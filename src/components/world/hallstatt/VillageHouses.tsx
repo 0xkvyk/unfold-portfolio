@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import PaperMaterial from '../PaperMaterial'
 import { coast, heightAt } from './HallstattLandscape'
+import { tallTouches } from './TallBuilding'
 
 const WALLS = ['#F5EFE3', '#E9D9BE', '#E3C3AE', '#D7B9A0', '#EFE4D0', '#C9D3BD']
 const ROOFS = ['#9A6A57', '#8A5E50', '#7B6A66', '#A0715C']
@@ -66,7 +67,10 @@ export function planHouses(): House[] {
         roof: ROOFS[Math.floor(hash(seed + 9) * ROOFS.length)],
       }
 
-      const keep = hash(seed + 4) > 0.12 && !churchSpot
+      const keep =
+        hash(seed + 4) > 0.12 &&
+        !churchSpot &&
+        !tallTouches(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2, 0.3)
       if (keep && !houses.some((other) => overlaps(other, house))) {
         houses.push(house)
       }

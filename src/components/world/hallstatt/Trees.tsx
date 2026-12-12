@@ -6,6 +6,7 @@ import PaperMaterial from '../PaperMaterial'
 import { coast, heightAt } from './HallstattLandscape'
 import { planHouses } from './VillageHouses'
 import { churchLayout } from './Church'
+import { tallTouches } from './TallBuilding'
 import { MeshBuilder } from './meshBuilder'
 
 const GREENS = ['#3F6650', '#4A7458', '#5B8460', '#6F9468']
@@ -74,6 +75,7 @@ export function planTrees(): Tree[] {
         z > church.naveZ0 - 1.0 &&
         z < church.frontZ + 1.0
       if (nearChurch) continue
+      if (tallTouches(x, x, z, z, 0.8)) continue
 
       const patch = 0.5 + 0.5 * Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.38 - 0.4)
       trees.push({

@@ -51,7 +51,7 @@ export function parseOptions(query: string): SceneOptions {
     antialias: !params.has('noaa'),
     scale: fixedScale ? scale : 1,
     adaptive: !params.has('noadaptive') && !fixedScale,
-    fly: params.has('fly'),
+    fly: !params.has('orbit'),
     material: material === 'standard' || material === 'basic' ? material : 'lambert',
   }
 }
