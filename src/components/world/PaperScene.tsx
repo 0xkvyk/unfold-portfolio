@@ -3,6 +3,7 @@
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import HallstattLandscape from './hallstatt/HallstattLandscape'
+import VillageHouses from './hallstatt/VillageHouses'
 
 export default function PaperScene() {
   return (
@@ -30,12 +31,13 @@ export default function PaperScene() {
       />
 
       <HallstattLandscape />
+      <VillageHouses />
 
       <OrbitControls
         makeDefault
-        target={[0, 5, -4]}
+        target={[0, 4, -6]}
         enablePan={false}
-        minDistance={40}
+        minDistance={12}
         maxDistance={110}
         maxPolarAngle={Math.PI / 2.2}
       />
