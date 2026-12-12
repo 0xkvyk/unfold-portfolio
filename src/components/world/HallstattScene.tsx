@@ -13,6 +13,7 @@ import Trees from './hallstatt/Trees'
 import Mist from './hallstatt/Mist'
 import FreezeShadows from './FreezeShadows'
 import AdaptiveResolution from './AdaptiveResolution'
+import FlightMode from './flight/FlightMode'
 
 const AUTO_DPR: [number, number] = [1, 1.5]
 
@@ -82,14 +83,18 @@ export default function HallstattScene({
       <SceneContents options={options}>{children}</SceneContents>
       {options.adaptive && <AdaptiveResolution onChange={setAdaptiveDpr} />}
 
-      <OrbitControls
-        makeDefault
-        target={[0, 4, -6]}
-        enablePan={false}
-        minDistance={12}
-        maxDistance={110}
-        maxPolarAngle={Math.PI / 2.2}
-      />
+      {options.fly ? (
+        <FlightMode />
+      ) : (
+        <OrbitControls
+          makeDefault
+          target={[0, 4, -6]}
+          enablePan={false}
+          minDistance={12}
+          maxDistance={110}
+          maxPolarAngle={Math.PI / 2.2}
+        />
+      )}
     </Canvas>
   )
 }

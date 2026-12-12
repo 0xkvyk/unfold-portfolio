@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import Benchmark from './Benchmark'
 import HallstattScene from './HallstattScene'
+import FlightHint from './flight/FlightHint'
 import { parseOptions, wantsBenchmark } from './sceneOptions'
 
 function subscribe() {
@@ -23,5 +24,10 @@ export default function PaperScene() {
 
   if (wantsBenchmark(query)) return <Benchmark />
 
-  return <HallstattScene key={query} options={options} />
+  return (
+    <>
+      <HallstattScene key={query} options={options} />
+      {options.fly && <FlightHint />}
+    </>
+  )
 }
