@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { heightAt } from '../hallstatt/HallstattLandscape'
 import PaperPlane from './PaperPlane'
+import { createFlightWorld } from './colliders'
 import { createFlight, stepFlight } from './flightModel'
 
 type Keys = { left: boolean; right: boolean; up: boolean; down: boolean }
@@ -23,15 +23,13 @@ const KEY_MAP: Record<string, keyof Keys> = {
 const CHASE_DISTANCE = 4.5
 const CHASE_HEIGHT = 1.8
 
-function groundAt(x: number, z: number) {
-  return heightAt(x, z)
-}
-
 export default function FlightMode() {
   const plane = useRef<THREE.Group>(null)
   const flight = useRef(createFlight())
   const keys = useRef<Keys>({ left: false, right: false, up: false, down: false })
   const placed = useRef(false)
+  const clock = useRef(0)
+  const world = useMemo(() => createFlightWorld(), [])
 
   useEffect(() => {
     const current = keys.current
@@ -66,18 +64,21 @@ export default function FlightMode() {
   useFrame((state, delta) => {
     const s = flight.current
     const k = keys.current
+    clock.current += delta
 
     stepFlight(
       s,
       { turn: (k.right ? 1 : 0) - (k.left ? 1 : 0), lift: (k.up ? 1 : 0) - (k.down ? 1 : 0) },
       delta,
-      groundAt
+      world
     )
 
     const body = plane.current
     if (body) {
+      const shake = Math.sin(clock.current * 70) * 0.18 * s.crumple
       body.position.set(s.x, s.y, s.z)
-      body.rotation.set(-s.pitch, s.yaw, s.roll, 'YXZ')
+      body.rotation.set(-s.pitch, s.yaw, s.roll + shake, 'YXZ')
+      body.scale.set(1 - 0.25 * s.crumple, 1 - 0.25 * s.crumple, 1 - 0.35 * s.crumple)
     }
 
     const camera = state.camera as THREE.PerspectiveCamera
@@ -86,7 +87,7 @@ export default function FlightMode() {
 
     const wantedX = s.x - forwardX * CHASE_DISTANCE
     const wantedZ = s.z - forwardZ * CHASE_DISTANCE
-    const wantedY = Math.max(s.y + CHASE_HEIGHT, Math.max(groundAt(wantedX, wantedZ), 0.02) + 0.8)
+    const wantedY = Math.max(s.y + CHASE_HEIGHT, Math.max(world.groundAt(wantedX, wantedZ), 0.02) + 0.8)
 
     if (!placed.current) {
       placed.current = true
@@ -100,6 +101,7 @@ export default function FlightMode() {
       camera.position.z += (wantedZ - camera.position.z) * follow
     }
 
+    camera.position.y += Math.sin(clock.current * 55) * 0.12 * s.crumple
     camera.lookAt(s.x + forwardX * 3, s.y + 0.2, s.z + forwardZ * 3)
   })
 
