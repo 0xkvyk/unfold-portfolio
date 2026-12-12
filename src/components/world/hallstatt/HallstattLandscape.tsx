@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import PaperMaterial from '../PaperMaterial'
 import { MeshBuilder, type Point } from './meshBuilder'
 
 const X_MIN = -24
@@ -222,16 +223,16 @@ export default function HallstattLandscape() {
   return (
     <group>
       <mesh geometry={terrain} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={1} metalness={0} />
+        <PaperMaterial vertexColors flatShading roughness={1} metalness={0} />
       </mesh>
 
       <mesh geometry={skirt} receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={1} metalness={0} side={THREE.DoubleSide} />
+        <PaperMaterial vertexColors flatShading roughness={1} metalness={0} side={THREE.DoubleSide} />
       </mesh>
 
       <mesh position={[0, -0.25, 0]} receiveShadow>
         <boxGeometry args={[X_MAX - X_MIN - 0.04, WATER_TOP - LAKE_FLOOR + 0.02, Z_MAX - Z_MIN - 0.04]} />
-        <meshStandardMaterial color={COLORS.lake} roughness={0.85} metalness={0} />
+        <PaperMaterial color={COLORS.lake} roughness={0.85} metalness={0} />
       </mesh>
     </group>
   )

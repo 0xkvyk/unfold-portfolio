@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import PaperMaterial from '../PaperMaterial'
 import { coast } from './HallstattLandscape'
 import { MeshBuilder, type Point } from './meshBuilder'
 
@@ -173,7 +174,7 @@ export default function Harbour() {
 
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial vertexColors roughness={1} metalness={0} side={THREE.DoubleSide} />
+      <PaperMaterial vertexColors roughness={1} metalness={0} side={THREE.DoubleSide} />
     </mesh>
   )
 }

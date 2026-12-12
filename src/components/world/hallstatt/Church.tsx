@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import PaperMaterial from '../PaperMaterial'
 import { coast, heightAt } from './HallstattLandscape'
 import { MeshBuilder, type Point } from './meshBuilder'
 
@@ -195,7 +196,7 @@ export default function Church() {
 
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial vertexColors roughness={1} metalness={0} side={THREE.DoubleSide} />
+      <PaperMaterial vertexColors roughness={1} metalness={0} side={THREE.DoubleSide} />
     </mesh>
   )
 }

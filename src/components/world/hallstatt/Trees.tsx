@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import PaperMaterial from '../PaperMaterial'
 import { coast, heightAt } from './HallstattLandscape'
 import { planHouses } from './VillageHouses'
 import { churchLayout } from './Church'
@@ -111,12 +112,12 @@ function buildForest(trees: Tree[]) {
   return b.build()
 }
 
-export default function Trees() {
+export default function Trees({ receive = true }: { receive?: boolean }) {
   const geometry = useMemo(() => buildForest(planTrees()), [])
 
   return (
-    <mesh geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial vertexColors roughness={1} metalness={0} flatShading />
+    <mesh geometry={geometry} castShadow receiveShadow={receive}>
+      <PaperMaterial vertexColors roughness={1} metalness={0} flatShading />
     </mesh>
   )
 }

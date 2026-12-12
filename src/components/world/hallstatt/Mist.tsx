@@ -2,6 +2,7 @@
 
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import PaperMaterial from '../PaperMaterial'
 import { useFrame } from '@react-three/fiber'
 import { coast } from './HallstattLandscape'
 import { MeshBuilder, type Point } from './meshBuilder'
@@ -95,7 +96,7 @@ export default function Mist() {
           }}
         >
           <mesh geometry={geometries[i]} renderOrder={2}>
-            <meshStandardMaterial
+            <PaperMaterial
               color={PAPER_WHITE}
               transparent
               opacity={0.55}

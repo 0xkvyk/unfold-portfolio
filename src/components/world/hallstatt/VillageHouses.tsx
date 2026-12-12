@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import PaperMaterial from '../PaperMaterial'
 import { coast, heightAt } from './HallstattLandscape'
 
 const WALLS = ['#F5EFE3', '#E9D9BE', '#E3C3AE', '#D7B9A0', '#EFE4D0', '#C9D3BD']
@@ -191,7 +192,7 @@ export default function VillageHouses() {
 
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial
+      <PaperMaterial
         vertexColors
         roughness={1}
         metalness={0}

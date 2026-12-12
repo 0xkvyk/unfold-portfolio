@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import type { SceneOptions } from './sceneOptions'
+import { MaterialContext } from './PaperMaterial'
 import HallstattLandscape from './hallstatt/HallstattLandscape'
 import VillageHouses from './hallstatt/VillageHouses'
 import Church from './hallstatt/Church'
@@ -12,22 +13,15 @@ import Trees from './hallstatt/Trees'
 import Mist from './hallstatt/Mist'
 import FreezeShadows from './FreezeShadows'
 
-export default function HallstattScene({
+export function SceneContents({
   options,
   children,
 }: {
   options: SceneOptions
   children?: ReactNode
 }) {
-  const shadowType = options.shadows ? (options.basicShadows ? 'basic' : 'percentage') : false
-
   return (
-    <Canvas
-      shadows={shadowType}
-      dpr={options.scale === 1 ? [1, 1.5] : options.scale}
-      camera={{ position: [46, 32, 58], fov: 35, near: 0.1, far: 250 }}
-      gl={{ antialias: options.antialias, powerPreference: 'high-performance' }}
-    >
+    <MaterialContext.Provider value={options.material}>
       <color attach="background" args={['#F2EFE5']} />
 
       <ambientLight intensity={1.1} />
@@ -37,7 +31,7 @@ export default function HallstattScene({
         intensity={2}
         color="#FFF1D6"
         castShadow={options.shadows}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[options.shadowMapSize, options.shadowMapSize]}
         shadow-camera-left={-45}
         shadow-camera-right={45}
         shadow-camera-top={45}
@@ -56,10 +50,31 @@ export default function HallstattScene({
           <Harbour />
         </>
       )}
-      {options.trees && <Trees />}
+      {options.trees && <Trees receive={options.treesReceive} />}
       {options.mist && <Mist />}
 
       {children}
+    </MaterialContext.Provider>
+  )
+}
+
+export default function HallstattScene({
+  options,
+  children,
+}: {
+  options: SceneOptions
+  children?: ReactNode
+}) {
+  const shadowType = options.shadows ? (options.basicShadows ? 'basic' : 'percentage') : false
+
+  return (
+    <Canvas
+      shadows={shadowType}
+      dpr={options.scale === 1 ? [1, 1.5] : options.scale}
+      camera={{ position: [46, 32, 58], fov: 35, near: 0.1, far: 250 }}
+      gl={{ antialias: options.antialias, powerPreference: 'high-performance' }}
+    >
+      <SceneContents options={options}>{children}</SceneContents>
 
       <OrbitControls
         makeDefault

@@ -75,7 +75,7 @@ export default function Benchmark() {
       >
         <div style={{ marginBottom: 6 }}>
           {finished
-            ? 'Done. Take a screenshot of this table.'
+            ? `Done. Window ${window.innerWidth} x ${window.innerHeight}, pixel ratio ${window.devicePixelRatio}. Take a screenshot of this table.`
             : `Test ${step + 1} of ${BENCH_CONFIGS.length}: ${BENCH_CONFIGS[step].label}. Keep this tab in front and do not touch anything.`}
         </div>
         <pre style={{ margin: 0 }}>{formatBenchLines(results).join('\n')}</pre>
