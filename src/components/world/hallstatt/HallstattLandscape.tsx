@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { MeshBuilder } from './meshBuilder'
+import { MeshBuilder, type Point } from './meshBuilder'
 
 const X_MIN = -24
 const X_MAX = 24
@@ -15,6 +15,7 @@ const COLUMNS = 80
 const ROWS = 76
 const LAYER = 0.6
 const LINE = 0.05
+const EPS = 1e-5
 
 const COLORS = {
   lake: '#79B9BA',
@@ -132,7 +133,8 @@ function addStrip(
   h1: number,
   lo: number,
   hi: number,
-  color: THREE.Color
+  color: THREE.Color,
+  flip: boolean
 ) {
   const cuts = [0, 1]
   for (const level of [lo, hi]) {
@@ -143,16 +145,30 @@ function addStrip(
   for (let i = 0; i < cuts.length - 1; i++) {
     const ta = cuts[i]
     const tb = cuts[i + 1]
-    const topA = Math.min(hi, Math.max(lo, h0 + (h1 - h0) * ta))
-    const topB = Math.min(hi, Math.max(lo, h0 + (h1 - h0) * tb))
-    if (topA <= lo + 1e-6 && topB <= lo + 1e-6) continue
 
-    const xa = x0 + (x1 - x0) * ta
-    const za = z0 + (z1 - z0) * ta
-    const xb = x0 + (x1 - x0) * tb
-    const zb = z0 + (z1 - z0) * tb
+    let xa = x0 + (x1 - x0) * ta
+    let za = z0 + (z1 - z0) * ta
+    let xb = x0 + (x1 - x0) * tb
+    let zb = z0 + (z1 - z0) * tb
+    let topA = Math.min(hi, Math.max(lo, h0 + (h1 - h0) * ta))
+    let topB = Math.min(hi, Math.max(lo, h0 + (h1 - h0) * tb))
 
-    b.quad([xa, lo, za], [xb, lo, zb], [xb, topB, zb], [xa, topA, za], color)
+    if (topA - lo < EPS && topB - lo < EPS) continue
+
+    if (flip) {
+      ;[xa, xb] = [xb, xa]
+      ;[za, zb] = [zb, za]
+      ;[topA, topB] = [topB, topA]
+    }
+
+    const A: Point = [xa, lo, za]
+    const B: Point = [xb, lo, zb]
+    const C: Point = [xb, topB, zb]
+    const D: Point = [xa, topA, za]
+
+    if (topA - lo < EPS) b.tri(A, B, C, color)
+    else if (topB - lo < EPS) b.tri(A, B, D, color)
+    else b.quad(A, B, C, D, color)
   }
 }
 
@@ -161,11 +177,11 @@ function buildSkirt() {
   const paper = [new THREE.Color(COLORS.edge), new THREE.Color(COLORS.edgeAlt)]
   const line = new THREE.Color(COLORS.edgeLine)
 
-  const edges: { from: [number, number]; to: [number, number]; steps: number }[] = [
-    { from: [X_MIN, Z_MAX], to: [X_MAX, Z_MAX], steps: COLUMNS },
-    { from: [X_MIN, Z_MIN], to: [X_MAX, Z_MIN], steps: COLUMNS },
-    { from: [X_MIN, Z_MIN], to: [X_MIN, Z_MAX], steps: ROWS },
-    { from: [X_MAX, Z_MIN], to: [X_MAX, Z_MAX], steps: ROWS },
+  const edges: { from: [number, number]; to: [number, number]; steps: number; flip: boolean }[] = [
+    { from: [X_MIN, Z_MAX], to: [X_MAX, Z_MAX], steps: COLUMNS, flip: false },
+    { from: [X_MIN, Z_MIN], to: [X_MAX, Z_MIN], steps: COLUMNS, flip: true },
+    { from: [X_MIN, Z_MIN], to: [X_MIN, Z_MAX], steps: ROWS, flip: false },
+    { from: [X_MAX, Z_MIN], to: [X_MAX, Z_MAX], steps: ROWS, flip: true },
   ]
 
   for (const edge of edges) {
@@ -190,8 +206,8 @@ function buildSkirt() {
         const q = points[i + 1]
         if (Math.max(p.h, q.h) <= lo) continue
 
-        addStrip(b, p.x, p.z, q.x, q.z, p.h, q.h, lo, lo + LINE, line)
-        addStrip(b, p.x, p.z, q.x, q.z, p.h, q.h, lo + LINE, hi, tone)
+        addStrip(b, p.x, p.z, q.x, q.z, p.h, q.h, lo, lo + LINE, line, edge.flip)
+        addStrip(b, p.x, p.z, q.x, q.z, p.h, q.h, lo + LINE, hi, tone, edge.flip)
       }
     }
   }
@@ -210,7 +226,7 @@ export default function HallstattLandscape() {
       </mesh>
 
       <mesh geometry={skirt} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={1} metalness={0} side={THREE.DoubleSide} />
+        <meshStandardMaterial vertexColors flatShading roughness={1} metalness={0} side={THREE.DoubleSide} />
       </mesh>
 
       <mesh position={[0, -0.25, 0]} receiveShadow>
