@@ -75,10 +75,11 @@ export default function FlightMode() {
 
     const body = plane.current
     if (body) {
-      const shake = Math.sin(clock.current * 70) * 0.18 * s.crumple
+      const f = s.flutter
+      const wobble = Math.sin(clock.current * 15) * 0.5 * f * f
+      const dip = Math.sin(clock.current * 11 + 1) * 0.15 * f
       body.position.set(s.x, s.y, s.z)
-      body.rotation.set(-s.pitch, s.yaw, s.roll + shake, 'YXZ')
-      body.scale.set(1 - 0.25 * s.crumple, 1 - 0.25 * s.crumple, 1 - 0.35 * s.crumple)
+      body.rotation.set(-s.pitch + dip, s.yaw, s.roll + wobble, 'YXZ')
     }
 
     const camera = state.camera as THREE.PerspectiveCamera
@@ -101,7 +102,7 @@ export default function FlightMode() {
       camera.position.z += (wantedZ - camera.position.z) * follow
     }
 
-    camera.position.y += Math.sin(clock.current * 55) * 0.12 * s.crumple
+    camera.position.y += Math.sin(clock.current * 55) * 0.06 * s.flutter * s.flutter * s.flutter
     camera.lookAt(s.x + forwardX * 3, s.y + 0.2, s.z + forwardZ * 3)
   })
 

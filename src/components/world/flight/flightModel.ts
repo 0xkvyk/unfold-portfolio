@@ -11,7 +11,7 @@ export type FlightState = {
   roll: number
   turnRate: number
   speed: number
-  crumple: number
+  flutter: number
 }
 
 export const FLIGHT = {
@@ -26,9 +26,9 @@ export const FLIGHT = {
   softDepth: 20,
   hardWidth: 23.5,
   hardDepth: 21.5,
-  crumpleSeconds: 0.8,
-  bumpSpeedFactor: 0.6,
-  bumpMinSpeed: 3,
+  flutterSeconds: 1.2,
+  impactSpeed: 2.2,
+  scrapeRate: 5,
 }
 
 export function createFlight(): FlightState {
@@ -41,7 +41,7 @@ export function createFlight(): FlightState {
     roll: 0,
     turnRate: 0,
     speed: FLIGHT.baseSpeed,
-    crumple: 0,
+    flutter: 0,
   }
 }
 
@@ -60,33 +60,53 @@ export function wrapAngle(angle: number) {
   return a
 }
 
-function bounce(s: FlightState, contact: Contact) {
+function scrape(s: FlightState, contact: Contact, step: number) {
   const forwardX = Math.sin(s.yaw)
   const forwardZ = Math.cos(s.yaw)
   const into = forwardX * contact.nx + forwardZ * contact.nz
 
-  if (into < 0) {
-    const reflectedX = forwardX - 2 * into * contact.nx
-    const reflectedZ = forwardZ - 2 * into * contact.nz
-    s.yaw = Math.atan2(reflectedX, reflectedZ)
+  if (into >= -0.02) return
+
+  if (-into * s.speed > FLIGHT.impactSpeed && s.flutter < 0.3) {
+    s.speed = Math.max(s.speed * 0.5, 2.5)
+    s.pitch = Math.min(s.pitch + 0.12, FLIGHT.maxPitch)
+    s.flutter = 1
   }
 
-  s.speed = Math.max(s.speed * FLIGHT.bumpSpeedFactor, FLIGHT.bumpMinSpeed)
-  s.pitch = Math.max(s.pitch, contact.ny > 0 ? 0.25 : 0.1)
-  s.crumple = 1
+  let tx = forwardX - into * contact.nx
+  let tz = forwardZ - into * contact.nz
+  const length = Math.hypot(tx, tz)
+
+  if (length < 0.2) {
+    const a = Math.atan2(-contact.nz, contact.nx)
+    const b = Math.atan2(contact.nz, -contact.nx)
+    const wanted = s.turnRate > 0 ? -1 : 1
+    const target = Math.sign(wrapAngle(a - s.yaw)) === wanted ? a : b
+    tx = Math.sin(target)
+    tz = Math.cos(target)
+  } else {
+    tx /= length
+    tz /= length
+  }
+
+  const target = Math.atan2(tx, tz)
+  s.yaw += wrapAngle(target - s.yaw) * (1 - Math.exp(-FLIGHT.scrapeRate * step))
 }
 
 export function stepFlight(s: FlightState, input: FlightInput, dt: number, world: FlightWorld) {
   const step = clamp(dt, 0, 0.05)
+  const f = s.flutter
+  const control = 1 - 0.6 * f
 
-  s.turnRate = approach(s.turnRate, clamp(input.turn, -1, 1), 6, step)
+  s.turnRate = approach(s.turnRate, clamp(input.turn, -1, 1) * control, 6, step)
   s.yaw -= s.turnRate * FLIGHT.maxTurnRate * step
 
-  const wantedPitch = clamp(input.lift, -1, 1) * FLIGHT.maxPitch + FLIGHT.glide
+  const wantedPitch = clamp(input.lift, -1, 1) * FLIGHT.maxPitch * control + FLIGHT.glide - 0.4 * f
   s.pitch = approach(s.pitch, wantedPitch, 4, step)
 
   const climb = s.pitch / FLIGHT.maxPitch
-  s.speed = approach(s.speed, FLIGHT.baseSpeed - 4 * climb, 1.5, step)
+  const wantedSpeed = (FLIGHT.baseSpeed - 4 * climb * (1 - f)) * (1 - 0.45 * f)
+  s.speed = approach(s.speed, wantedSpeed, 1.5, step)
 
   const outside = Math.abs(s.x) > FLIGHT.softWidth || Math.abs(s.z) > FLIGHT.softDepth
   if (outside) {
@@ -119,7 +139,11 @@ export function stepFlight(s: FlightState, input: FlightInput, dt: number, world
 
   const contact = world.resolve ? world.resolve(s) : null
   if (contact) {
-    bounce(s, contact)
+    if (contact.ny > 0) {
+      if (s.pitch < 0.05) s.pitch = approach(s.pitch, 0.05, 8, step)
+    } else {
+      scrape(s, contact, step)
+    }
     keepAboveGround()
   }
 
@@ -128,6 +152,6 @@ export function stepFlight(s: FlightState, input: FlightInput, dt: number, world
     if (s.pitch > 0) s.pitch = approach(s.pitch, 0, 8, step)
   }
 
-  s.crumple = Math.max(0, s.crumple - step / FLIGHT.crumpleSeconds)
+  s.flutter = Math.max(0, s.flutter - step / FLIGHT.flutterSeconds)
   s.roll = approach(s.roll, s.turnRate * 0.7, 6, step)
 }
